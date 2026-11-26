@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>科目一练习</title>
+<style>
+:root{
+  --bg:#f4f6f3; --surface:#ffffff; --surface2:#eef2ec; --ink:#17211b; --ink2:#4a5a50;
+  --line:#d8e0d6; --accent:#0e6b4f; --accent-ink:#ffffff; --accent-soft:#e2f0e8;
+  --good:#177245; --good-bg:#e3f4e9; --bad:#b3261e; --bad-bg:#fdecea;
+  --warn:#8a5a00; --warn-bg:#fdf3d7; --gold:#c98a12;
+  --radius:14px; --fs:18px; --fs-q:22px; --fs-opt:20px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#101613; --surface:#1a211c; --surface2:#232c26; --ink:#eef3ee; --ink2:#a9bab0;
+  --line:#33413a; --accent:#3cb68b; --accent-ink:#0b1712; --accent-soft:#1d3329;
+  --good:#5fd598; --good-bg:#173528; --bad:#ff9d97; --bad-bg:#3d1d1a; --warn:#f2c14e; --warn-bg:#38300f; }
+}
+html[data-font="xl"]{ --fs:20px; --fs-q:26px; --fs-opt:23px; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  font-size:var(--fs);line-height:1.65;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:760px;margin:0 auto;padding:16px 16px 48px}
+button{font:inherit;cursor:pointer}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 14px}
+.topbar .brand{font-size:15px;color:var(--ink2);font-weight:600}
+.fontbtn{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:999px;padding:10px 18px;min-height:48px;font-weight:700}
+h1{font-size:30px;line-height:1.3;margin:4px 0 6px;letter-spacing:.2px}
+.sub{color:var(--ink2);margin:0 0 18px;font-size:17px}
+.statrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 18px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 8px;text-align:center}
+.stat b{display:block;font-size:26px;line-height:1.2;color:var(--accent)}
+.stat span{font-size:14px;color:var(--ink2)}
+.mode{display:block;width:100%;text-align:left;background:var(--surface);border:1.5px solid var(--line);
+  border-radius:var(--radius);padding:18px;margin:0 0 12px;color:var(--ink);min-height:64px}
+.mode:active{border-color:var(--accent)}
+.mode .t{font-size:22px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.mode .t .go{color:var(--accent);font-size:18px;font-weight:700}
+.mode .d{color:var(--ink2);font-size:16px;margin-top:2px}
+.mode.exam{border-color:var(--accent);background:var(--accent-soft)}
+.tipbox{background:var(--warn-bg);border-radius:var(--radius);padding:14px 16px;color:var(--ink);margin:18px 0}
+.tipbox b{color:var(--warn)}
+.hidden{display:none!important}
+.quizhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.quizhead .prog{font-weight:800;font-size:19px}
+.chip{display:inline-block;background:var(--surface2);border:1px solid var(--line);border-radius:999px;
+  padding:4px 12px;font-size:14px;color:var(--ink2);font-weight:700}
+.chip.timer{color:var(--bad);border-color:var(--bad)}
+.bar{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px 18px}
+.qtype{font-size:14px;font-weight:800;color:var(--accent);letter-spacing:1px;margin-bottom:6px}
+.qtext{font-size:var(--fs-q);font-weight:700;line-height:1.55;margin:0 0 18px}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--surface);
+  border:2px solid var(--line);border-radius:12px;padding:16px;min-height:60px;color:var(--ink);font-size:var(--fs-opt);line-height:1.5}
+.opt .k{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:var(--surface2);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;margin-top:1px}
+.opt.picked{border-color:var(--accent);background:var(--accent-soft)}
+.opt.right{border-color:var(--good);background:var(--good-bg)}
+.opt.right .k{background:var(--good);color:#fff}
+.opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.opt.wrong .k{background:var(--bad);color:#fff}
+.opt:disabled{cursor:default;opacity:1}
+.feedback{border-radius:12px;padding:14px 16px;margin-top:16px;font-size:17px}
+.feedback.ok{background:var(--good-bg)} .feedback.no{background:var(--bad-bg)}
+.feedback .fh{font-weight:800;font-size:19px;margin-bottom:2px}
+.feedback.ok .fh{color:var(--good)} .feedback.no .fh{color:var(--bad)}
+.navrow{display:flex;gap:12px;margin-top:16px}
+.btn{flex:1;border:none;border-radius:12px;padding:16px;min-height:58px;font-size:19px;font-weight:800}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1.5px solid var(--line);flex:0 0 auto;padding:16px 20px}
+.btn:disabled{opacity:.45}
+.result{text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:28px 18px}
+.result .score{font-size:64px;font-weight:900;line-height:1.1;color:var(--accent)}
+.result.fail .score{color:var(--bad)}
+.result .verdict{font-size:24px;font-weight:800;margin:6px 0}
+.note-sec{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+.note-sec h2{font-size:21px;margin:0 0 10px}
+.note-sec table{width:100%;border-collapse:collapse;font-size:16.5px}
+.note-sec td,.note-sec th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.note-sec tr:last-child td{border-bottom:none}
+.note-sec td:first-child{font-weight:700;white-space:nowrap;color:var(--accent)}
+.note-sec ul{margin:6px 0;padding-left:22px}
+.note-sec li{margin:5px 0}
+.backbtn{background:none;border:none;color:var(--accent);font-weight:800;font-size:18px;padding:12px 4px;min-height:48px}
+.empty{ text-align:center;color:var(--ink2);padding:34px 10px;font-size:18px}
+footer{color:var(--ink2);font-size:14px;text-align:center;margin-top:26px;line-height:1.7}
+@media (max-width:480px){ h1{font-size:27px} .stat b{font-size:23px} }
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 首页 -->
+  <section id="view-home">
+    <div class="topbar">
+      <span class="brand">驾驶证 · 科目一（C1/C2）</span>
+      <button class="fontbtn" id="fontBtn" type="button">字号：大</button>
+    </div>
+    <h1>科目一练习</h1>
+    <p class="sub">点一下就能练，不用注册，不用下载。慢慢来，一道一道吃透，比刷得快更重要。</p>
+
+    <div class="statrow">
+      <div class="stat"><b id="stDone">0</b><span>已练题数</span></div>
+      <div class="stat"><b id="stRate">—</b><span>练习正确率</span></div>
+      <div class="stat"><b id="stWrong">0</b><span>错题本</span></div>
+    </div>
+
+    <button class="mode" id="btnSeq" type="button">
+      <span class="t">顺序练习 <span class="go">开始 ›</span></span>
+      <span class="d">按题库顺序一道道做，答完立刻看对错和讲解。第一次备考先练这个。</span>
+    </button>
+    <button class="mode" id="btnRand" type="button">
+      <span class="t">随机练习 <span class="go">开始 ›</span></span>
+      <span class="d">题目打乱顺序出，练一练能不能换个顺序还认得。</span>
+    </button>
+    <button class="mode exam" id="btnExam" type="button">
+      <span class="t">模拟考试 <span class="go">开考 ›</span></span>
+      <span class="d">和真考试一样：100 道题、45 分钟、90 分合格。练熟了再来模考。</span>
+    </button>
+    <button class="mode" id="btnWrong" type="button">
+      <span class="t">错题本 <span class="go">去看看 ›</span></span>
+      <span class="d">做错的题会自动收进来，反复练到全对为止——考试最爱考的就是这些。</span>
+    </button>
+    <button class="mode" id="btnNotes" type="button">
+      <span class="t">考前速记 <span class="go">背一背 ›</span></span>
+      <span class="d">速度、记分、罚款、距离这些最爱考的数字，整理成表，考前扫一眼。</span>
+    </button>
+
+    <div class="tipbox"><b>考试小常识：</b>科目一共 100 题（判断题 + 单选题），每题 1 分，90 分合格，时间 45 分钟。考试时有两次机会，当场没过可以免费补考一次。</div>
+
+    <footer>题目依据《道路交通安全法》及现行记分规定整理，用于日常练习；<br/>正式考试题库以公安交管部门为准。祝一次通过！</footer>
+  </section>
+
+  <!-- 答题 -->
+  <section id="view-quiz" class="hidden">
+    <button class="backbtn" id="btnQuit" type="button">‹ 退出</button>
+    <div class="quizhead">
+      <span class="prog" id="qProg">第 1 题</span>
+      <span style="display:flex;gap:8px">
+        <span class="chip" id="qMode">顺序练习</span>
+        <span class="chip timer hidden" id="qTimer">45:00</span>
+      </span>
+    </div>
+    <div class="bar"><i id="qBar"></i></div>
+    <div class="qcard">
+      <div class="qtype" id="qType">单选题</div>
+      <p class="qtext" id="qText"></p>
+      <div class="opts" id="qOpts"></div>
+      <div class="feedback hidden" id="qFb"></div>
+    </div>
+    <div class="navrow">
+      <button class="btn ghost hidden" id="btnPrev" type="button">上一题</button>
+      <button class="btn primary" id="btnNext" type="button">下一题</button>
+    </div>
+  </section>
+
+  <!-- 结果 -->
+  <section id="view-result" class="hidden">
+    <div class="result" id="resultCard">
+      <div class="score" id="rScore">0</div>
+      <div class="verdict" id="rVerdict"></div>
+      <p id="rDetail" style="color:var(--ink2);margin:4px 0 18px"></p>
+      <div class="navrow" style="max-width:420px;margin:0 auto">
+        <button class="btn ghost" id="btnHome2" type="button">回首页</button>
+        <button class="btn primary" id="btnRetry" type="button">再来一次</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 速记 -->
+  <section id="view-notes" class="hidden">
+    <button class="backbtn" id="btnBackNotes" type="button">‹ 回首页</button>
+    <h1 style="font-size:26px">考前速记</h1>
+    <p class="sub">这些数字题占分不少，记熟了就是白捡分。</p>
+
+    <div class="note-sec"><h2>速度怎么记</h2>
+      <table>
+        <tr><td>城市·无中心线</td><td>最高 30 km/h</td></tr>
+        <tr><td>城市·有中心线</td><td>最高 50 km/h</td></tr>
+        <tr><td>公路·无中心线</td><td>最高 40 km/h</td></tr>
+        <tr><td>公路·有中心线</td><td>最高 70 km/h</td></tr>
+        <tr><td>窄路、窄桥、弯道、陡坡、隧道、铁路道口</td><td>最高 30 km/h</td></tr>
+        <tr><td>高速公路</td><td>最低 60，最高 120 km/h</td></tr>
+        <tr><td>高速·同方向2条车道</td><td>左车道最低 100 km/h</td></tr>
+        <tr><td>高速·同方向3条车道</td><td>左车道最低 110，中间最低 90 km/h</td></tr>
+      </table>
+      <ul><li>口诀：<b>城3公4、城5公7</b>——没有中心线城市30、公路40；有中心线城市50、公路70。</li></ul>
+    </div>
+
+    <div class="note-sec"><h2>高速雾天（能见度 · 车速 · 车距）</h2>
+      <table>
+        <tr><td>能见度 &lt; 200米</td><td>车速 ≤ 60，车距 ≥ 100米</td></tr>
+        <tr><td>能见度 &lt; 100米</td><td>车速 ≤ 40，车距 ≥ 50米</td></tr>
+        <tr><td>能见度 &lt; 50米</td><td>车速 ≤ 20，尽快从最近出口驶离高速</td></tr>
+      </table>
+      <ul><li>口诀：<b>261、145、520</b>（200米/60码/100米距；100米/40码/50米距；50米/20码驶离）。</li></ul>
+    </div>
+
+    <div class="note-sec"><h2>记分速记（一次记几分）</h2>
+      <table>
+        <tr><td>记 12 分</td><td>酒驾、醉驾；肇事逃逸（尚不构成犯罪）；用伪造/变造号牌或驾驶证；高速、快速路超速 50% 以上；代替实际驾驶人接受处罚牟利</td></tr>
+        <tr><td>记 9 分</td><td>高速、快速路违法停车；未悬挂号牌或遮挡、污损号牌；准驾不符；连续驾驶中型以上载客/危险品车超 4 小时未休息</td></tr>
+        <tr><td>记 6 分</td><td>闯红灯；高速占用应急车道；驾驶证暂扣期间开车；轻微伤逃逸；高速超速 20%–50%</td></tr>
+        <tr><td>记 3 分</td><td>开车打电话；不按规定让行、超车；高速低于最低时速；普通道路逆行；不按规定使用灯光（部分情形）；人行横道不减速避让行人</td></tr>
+        <tr><td>记 1 分</td><td>不按规定使用灯光；不按规定会车；未系安全带（驾驶人）；违反禁令标志、禁止标线</td></tr>
+      </table>
+      <ul><li>记分周期 12 个月，满分 12 分。记满 12 分要参加满分学习并考试。</li></ul>
+    </div>
+
+    <div class="note-sec"><h2>距离数字</h2>
+      <table>
+        <tr><td>故障警告标志</td><td>普通道路车后 50–100 米；高速公路车后 150 米以外</td></tr>
+        <tr><td>夜间会车改近光</td><td>距对向来车 150 米以外</td></tr>
+        <tr><td>不得停车</td><td>交叉路口、铁路道口、急弯、陡坡、隧道 50 米以内；公交站、加油站、消防栓 30 米以内</td></tr>
+        <tr><td>连续驾驶</td><td>不得超过 4 小时，停车休息不少于 20 分钟</td></tr>
+      </table>
+    </div>
+
+    <div class="note-sec"><h2>年龄与期限</h2>
+      <table>
+        <tr><td>申请小型汽车（C1/C2）</td><td>18 周岁以上</td></tr>
+        <tr><td>实习期</td><td>初次领证后 12 个月；实习期上高速须有持证 3 年以上的人陪同</td></tr>
+        <tr><td>驾驶证有效期</td><td>6 年 → 10 年 → 长期</td></tr>
+        <tr><td>70 周岁以上</td><td>每年体检一次并提交身体条件证明；需通过记忆力、判断力、反应力测试</td></tr>
+        <tr><td>欺骗、贿赂取得驾驶证被撤销</td><td>3 年内不得再次申领</td></tr>
+        <tr><td>醉驾吊销</td><td>5 年内不得重新取得；醉酒驾驶营运车 10 年；醉驾肇事构成犯罪的终生禁驾</td></tr>
+      </table>
+    </div>
+
+    <div class="note-sec"><h2>标志颜色与让行</h2>
+      <table>
+        <tr><td>红色</td><td>禁令标志——禁止、限制（停车让行、禁止通行等）</td></tr>
+        <tr><td>黄色</td><td>警告标志——提醒注意危险（注意行人、急弯等）</td></tr>
+        <tr><td>蓝色</td><td>指示标志——指示方向、地点；高速公路指路为绿色</td></tr>
+        <tr><td>棕色</td><td>旅游区标志</td></tr>
+      </table>
+      <ul>
+        <li>实线不能跨，虚线可以跨（在安全前提下）；白色同向、黄色对向。</li>
+        <li>让行口诀：<b>转弯让直行、右转让左转、右方车先行、下坡让上坡（靠山让行除外）</b>。</li>
+        <li>看到“减速、让行、观察、慢行”这类温和做法，一般是对的；看到“加速、迅速、紧急制动”要多留个心眼。</li>
+      </ul>
+    </div>
+  </section>
+</div>
+<script>
+/* 题库：依据《道路交通安全法》《道路交通安全法实施条例》及现行记分规定整理 */
+var Q = [
+{t:"s",c:"法律法规",q:"驾驶机动车在道路上行驶，必须遵守的原则是？",o:["右侧通行","左侧通行","中间通行","靠快车道通行"],a:0,e:"我国实行右侧通行。记住：靠右走，全国统一。"},
+{t:"s",c:"法律法规",q:"尚未登记的机动车需要临时上道路行驶，应当？",o:["取得临时通行牌证","到公安机关备案","直接上路行驶","在车窗贴上合格证"],a:0,e:"没正式登记的车想临时上路，要先取得临时通行牌证（临牌）。"},
+{t:"s",c:"法律法规",q:"已达到报废标准的机动车上道路行驶，正确的做法是？",o:["不得上道路行驶","经维修后可以上路","交管理费后可以上路","只在夜间可以上路"],a:0,e:"报废车一律不得上路，应当及时办理注销登记。"},
+{t:"s",c:"法律法规",q:"有权收缴、扣留机动车驾驶证的部门是？",o:["公安机关交通管理部门","道路运输管理部门","工商行政管理部门","税务部门"],a:0,e:"只有公安机关交通管理部门（交警）有权收缴、扣留驾驶证。"},
+{t:"s",c:"法律法规",q:"机动车驾驶人初次申领驾驶证后的实习期为？",o:["12个月","6个月","18个月","24个月"],a:0,e:"实习期是初次领证后的12个月。实习期上高速，副驾要有持证满3年的老司机陪同。"},
+{t:"s",c:"法律法规",q:"机动车驾驶证的有效期分为？",o:["6年、10年和长期","5年、10年和长期","6年、8年和长期","3年、6年和长期"],a:0,e:"驾驶证有效期：第一次6年，换发后10年，再换就是长期有效。"},
+{t:"s",c:"法律法规",q:"道路交通安全违法行为累积记分周期为？",o:["12个月，满分为12分","6个月，满分为12分","12个月，满分为24分","24个月，满分为12分"],a:0,e:"记分周期12个月、满分12分，从初次领证之日算起。"},
+{t:"s",c:"法律法规",q:"申请小型汽车（C1/C2）准驾车型驾驶证的年龄条件是？",o:["18周岁以上","18周岁以上、60周岁以下","21周岁以上","16周岁以上"],a:0,e:"申请小型汽车驾驶证，年龄在18周岁以上即可（70周岁以上需通过三力测试并每年体检）。"},
+{t:"s",c:"法律法规",q:"申请人以欺骗、贿赂等不正当手段取得驾驶证被撤销的，多长时间内不得再次申领？",o:["3年","1年","2年","6个月"],a:0,e:"弄虚作假取得驾驶证被撤销的，3年内不得再次申领。"},
+{t:"s",c:"法律法规",q:"饮酒后驾驶机动车的，驾驶证将被？",o:["暂扣6个月","吊销","暂扣1个月","记分但不暂扣"],a:0,e:"酒驾（饮酒后驾驶）：暂扣驾驶证6个月，并处罚款。醉驾则直接吊销。"},
+{t:"s",c:"法律法规",q:"醉酒驾驶机动车被吊销驾驶证的，多长时间内不得重新取得？",o:["5年","2年","10年","终生"],a:0,e:"醉驾普通车：吊销后5年内不得重新取得；醉驾营运车是10年；醉驾肇事构成犯罪的终生禁驾。"},
+{t:"s",c:"法律法规",q:"造成交通事故后逃逸、尚不构成犯罪的，可并处？",o:["15日以下拘留","吊销驾驶证","终生禁驾","警告"],a:0,e:"肇事逃逸尚不构成犯罪：罚款，并可并处15日以下拘留，同时一次记12分。"},
+{t:"s",c:"法律法规",q:"70周岁以上的驾驶人，应当多久提交一次身体条件证明？",o:["每年一次","每两年一次","每三年一次","不用提交"],a:0,e:"年龄在70周岁以上的驾驶人，每年要体检一次并提交身体条件证明。"},
+{t:"s",c:"法律法规",q:"驾驶证准驾车型代号为C1的，可以驾驶哪种车辆？",o:["小型、微型载客汽车及轻型、微型载货汽车","中型载客汽车","大型货车","摩托车"],a:0,e:"C1能开小型微型载客汽车和轻型微型载货汽车，也就是日常家用车。"},
+{t:"s",c:"法律法规",q:"驾驶人连续驾驶机动车不得超过多长时间未停车休息？",o:["4小时","6小时","8小时","2小时"],a:0,e:"连续驾驶不得超过4小时，停车休息时间不少于20分钟。"},
+{t:"s",c:"安全行车",q:"机动车通过没有交通信号灯也没有交通警察指挥的交叉路口时，应当？",o:["减速慢行","迅速通过","适当加速","保持原速"],a:0,e:"无信号路口第一原则：减速慢行、注意观察。"},
+{t:"s",c:"安全行车",q:"机动车遇行人正在通过人行横道时，应当？",o:["停车让行","绕行通过","鸣喇叭催促","加速通过"],a:0,e:"行人正在过人行横道，必须停车让行——礼让行人是必考题。"},
+{t:"s",c:"安全行车",q:"机动车行经没有交通信号的道路，遇行人横过道路时，应当？",o:["避让","鸣喇叭示意加速","绕行通过","保持速度"],a:0,e:"没有信号的路段遇行人横过，也要减速避让行人。"},
+{t:"s",c:"安全行车",q:"驾驶机动车超车时，应当从前车的哪一侧超越？",o:["左侧","右侧","两侧均可","右侧车道"],a:0,e:"超车从左侧。右侧超车危险又违法。"},
+{t:"s",c:"安全行车",q:"机动车向左转弯、向左变更车道、超车前，应当提前开启？",o:["左转向灯","右转向灯","危险报警闪光灯","远光灯"],a:0,e:"往左打左灯，往右打右灯，提前开启给后车看。"},
+{t:"s",c:"安全行车",q:"在没有道路中心线的城市道路上，机动车最高行驶速度是？",o:["30公里/小时","40公里/小时","50公里/小时","70公里/小时"],a:0,e:"口诀“城3公4”：无中心线城市30、公路40。"},
+{t:"s",c:"安全行车",q:"在同方向只有一条机动车道的城市道路上（有中心线），最高行驶速度是？",o:["50公里/小时","30公里/小时","70公里/小时","60公里/小时"],a:0,e:"口诀“城5公7”：有中心线城市50、公路70。"},
+{t:"s",c:"安全行车",q:"驾驶机动车通过窄路、窄桥时，最高速度不能超过多少？",o:["30公里/小时","40公里/小时","50公里/小时","60公里/小时"],a:0,e:"窄路、窄桥、弯道、陡坡、隧道、铁路道口，最高都不能超过30公里/小时。"},
+{t:"s",c:"安全行车",q:"在没有中心线的狭窄山路会车时，哪一方先行？",o:["不靠山体的一方先行","靠山体的一方先行","速度快的一方先行","空车让重车"],a:0,e:"山路会车：不靠山体的一方先行（靠山的一方更安全，让对方先走）。"},
+{t:"s",c:"安全行车",q:"机动车在道路上发生故障难以移动时，首先应当？",o:["持续开启危险报警闪光灯，并在车后设置警告标志","集中精力排除故障","立即下车拦车求助","与维修厂联系"],a:0,e:"先开双闪（危险报警闪光灯）、放警告标志，再处理故障。"},
+{t:"s",c:"安全行车",q:"在普通道路上，故障车警告标志应设置在车后多远？",o:["50至100米","150米以外","20米","10米以内"],a:0,e:"普通道路车后50–100米；高速公路要在车后150米以外。"},
+{t:"s",c:"高速公路",q:"高速公路没有限速标志时，最高时速不得超过？",o:["120公里/小时","100公里/小时","110公里/小时","90公里/小时"],a:0,e:"高速最高120、最低60公里/小时。"},
+{t:"s",c:"高速公路",q:"高速公路同方向有2条车道时，左侧车道的最低车速为？",o:["100公里/小时","90公里/小时","110公里/小时","60公里/小时"],a:0,e:"同方向2车道：左道最低100；3车道：左道最低110、中间最低90。"},
+{t:"s",c:"高速公路",q:"车辆在高速公路上发生故障，车上人员应当？",o:["迅速转移到右侧路肩上或者应急车道内","留在车内等待","在行车道上拦截车辆","帮助把车推到路边"],a:0,e:"高速故障：人先撤到护栏外安全地带，再报警。人比车重要。"},
+{t:"s",c:"高速公路",q:"高速公路上雾天能见度小于50米时，最高车速不得超过？",o:["20公里/小时，并从最近出口尽快驶离","40公里/小时","60公里/小时","30公里/小时"],a:0,e:"口诀“520”：能见度50米、车速20、尽快驶离高速。"},
+{t:"s",c:"高速公路",q:"高速公路上雾天能见度小于200米时，车速和车距应为？",o:["车速不超过60，车距100米以上","车速不超过80，车距50米以上","车速不超过40，车距50米以上","车速不超过100，车距80米以上"],a:0,e:"口诀“261”：200米能见度、60车速、100米车距。"},
+{t:"s",c:"交通信号",q:"交通信号灯红灯亮时，表示？",o:["禁止通行","准许通行","警示慢行","可以右转直接通行"],a:0,e:"红灯禁止通行（右转弯车辆在不妨碍被放行车辆、行人时可以右转，要注意让行）。"},
+{t:"s",c:"交通信号",q:"交通警察手势中，左臂向前上方直伸、掌心向前，是什么信号？",o:["停止信号","直行信号","左转弯信号","靠边停车信号"],a:0,e:"交警左臂上举掌心向前，就是停止信号。记住：交警看你哪边，你就听哪边的指挥。"},
+{t:"s",c:"交通信号",q:"红色、圆形的交通标志属于哪一类？",o:["禁令标志","警告标志","指示标志","指路标志"],a:0,e:"红色=禁令，黄色=警告，蓝色=指示，绿色多用于高速指路。"},
+{t:"s",c:"交通信号",q:"黄色虚线和白色虚线的区别是？",o:["黄色虚线分隔对向车流，白色虚线分隔同向车流","黄色表示同向，白色表示对向","两者没有区别","黄色虚线不能跨越"],a:0,e:"白色分同向、黄色分对向；虚线可跨越、实线不能跨越。"},
+{t:"s",c:"交通信号",q:"夜间会车时，应当在距对向来车多远以外改用近光灯？",o:["150米","100米","50米","200米"],a:0,e:"夜间会车距对方150米以外改近光灯，别晃对方眼睛。"},
+{t:"s",c:"记分罚款",q:"驾驶机动车违反道路交通信号灯通行（闯红灯），一次记几分？",o:["6分","3分","12分","1分"],a:0,e:"闯红灯一次记6分。"},
+{t:"s",c:"记分罚款",q:"驾驶机动车接打手持电话的，一次记几分？",o:["3分","2分","6分","1分"],a:0,e:"现行规定：开车接打手持电话一次记3分。"},
+{t:"s",c:"记分罚款",q:"饮酒后驾驶机动车的，一次记几分？",o:["12分","6分","9分","3分"],a:0,e:"只要沾酒开车，一次记满12分，还要暂扣驾驶证。"},
+{t:"s",c:"记分罚款",q:"在高速公路上违法占用应急车道行驶的，一次记几分？",o:["6分","3分","12分","9分"],a:0,e:"高速占用应急车道一次记6分。应急车道是生命通道。"},
+{t:"s",c:"记分罚款",q:"在高速公路上违法停车的，一次记几分？",o:["9分","6分","3分","12分"],a:0,e:"高速违法停车一次记9分（2022年新规加重）。"},
+{t:"s",c:"安全行车",q:"行车中车辆突然爆胎时，驾驶人应当？",o:["紧握方向盘，控制方向，缓慢减速","立即紧急制动","迅速转动方向盘靠边","踩下离合器滑行"],a:0,e:"爆胎最忌猛刹和猛打方向。握紧方向、慢松油门、轻点刹车减速。"},
+{t:"s",c:"安全行车",q:"车辆涉水通过后，应当怎么做来恢复制动效果？",o:["间断轻踏制动踏板","连续重踏制动踏板","加速快行","挂空挡滑行"],a:0,e:"涉水后刹车片潮湿，间断轻踏制动踏板把水磨干，制动才恢复。"},
+{t:"s",c:"安全行车",q:"下长坡时，控制车速的正确方法是？",o:["利用发动机制动，必要时配合制动","空挡滑行","只用制动踏板","熄火滑行"],a:0,e:"下长坡严禁空挡滑行，用低挡发动机制动，防止刹车过热失效。"},
+{t:"s",c:"安全行车",q:"驾驶机动车在隧道内行驶时，下列做法正确的是？",o:["不得超车，开启近光灯","可以超车","可以掉头","可以停车休息"],a:0,e:"隧道、陡坡、窄桥等特殊路段不得超车；进隧道要开近光灯。"},
+{t:"s",c:"安全行车",q:"机动车载物从地面起的高度一般不得超过？",o:["4米","4.5米","5米","3.5米"],a:0,e:"载物高度从地面起不得超过4米（重型、中型载货汽车和集装箱车为4.2米）。"},
+{t:"s",c:"安全行车",q:"在交叉路口、铁路道口等地点多少米以内不得停车？",o:["50米","30米","20米","100米"],a:0,e:"交叉路口、铁路道口、急弯、陡坡、隧道50米内不得停车；公交站、加油站、消防栓30米内不得停车。"},
+{t:"s",c:"安全行车",q:"发生交通事故仅造成轻微财产损失、基本事实清楚的，当事人应当？",o:["先撤离现场再协商处理","停在原地等交警","把车堵在路口","下车理论责任"],a:0,e:"轻微事故事实清楚：先拍照、先撤离现场再协商，别堵路。"},
+{t:"s",c:"安全行车",q:"在道路上发生交通事故造成人身伤亡的，驾驶人应当首先？",o:["立即抢救受伤人员，并迅速报警","先检查车辆损坏情况","撤离现场自行协商","保护现场财物"],a:0,e:"有人受伤：先救人、再报警。救人永远排第一。"},
+{t:"s",c:"交通信号",q:"机动车仪表板上机油压力指示灯亮（红色油壶状），表示？",o:["发动机机油压力异常，应停车检查","机油量过多","发动机温度过低","燃油不足"],a:0,e:"红色油壶灯亮=机油压力过低，要立即停车检查，硬开会烧发动机。"},
+{t:"s",c:"交通信号",q:"安全头枕的主要作用是？",o:["在追尾时保护颈椎","开车时舒服","装饰作用","防止晕车"],a:0,e:"头枕不是靠着舒服用的，是追尾时托住头颈、防颈椎受伤的。高度要与头部齐平。"},
+{t:"j",c:"法律法规",q:"在中华人民共和国境内与道路交通活动有关的单位和个人，都必须遵守《道路交通安全法》。",a:0,e:"对。只要在我国境内参与道路交通活动，都要遵守交通安全法。"},
+{t:"j",c:"法律法规",q:"机动车未放置检验合格标志、保险标志，可以上道路行驶。",a:1,e:"错。驾驶证、行驶证要随车携带，检验合格标志、保险标志要按规定放置，缺一不可。"},
+{t:"j",c:"法律法规",q:"应当报废的机动车必须及时办理注销登记。",a:0,e:"对。报废车要交售回收企业并办理注销，不能再上路。"},
+{t:"j",c:"法律法规",q:"任何单位和个人不得伪造、变造机动车登记证书、号牌、行驶证、驾驶证。",a:0,e:"对。伪造变造牌证是严重违法，一次记12分还可能追究刑事责任。"},
+{t:"j",c:"法律法规",q:"驾驶机动车应当遵守左侧通行原则。",a:1,e:"错。我国是右侧通行。凡是说“左侧通行”的都是错的。"},
+{t:"j",c:"法律法规",q:"机动车号牌应当按规定悬挂并保持清晰、完整，不得故意遮挡、污损。",a:0,e:"对。故意遮挡、污损号牌一次记9分。"},
+{t:"j",c:"法律法规",q:"驾驶证被吊销或暂扣期间继续驾驶机动车的，视为无证驾驶。",a:0,e:"对。暂扣、吊销期间开车，按无证驾驶处理。"},
+{t:"j",c:"法律法规",q:"实习期内驾驶机动车上高速公路，应当由持相应或更高准驾车型驾驶证3年以上的驾驶人陪同。",a:0,e:"对。实习期上高速，副驾必须有3年以上驾龄的老司机陪同。"},
+{t:"j",c:"法律法规",q:"年龄在70周岁以上的机动车驾驶人，应当每年进行一次身体检查并提交身体条件证明。",a:0,e:"对。70岁以上每年体检一次，还要通过记忆力、判断力、反应力测试。"},
+{t:"j",c:"法律法规",q:"机动车驾驶人在一个记分周期内记分达到12分，应当参加为期7天的道路交通安全法律、法规学习并接受考试。",a:0,e:"对。记满12分要参加满分学习（7天）并考试合格，记分才清除。"},
+{t:"j",c:"安全行车",q:"驾驶机动车在高速公路上行驶，遇有雾、雨、雪等低能见度气象条件时，应开启雾灯、近光灯、示廓灯和危险报警闪光灯，并降低车速。",a:0,e:"对。低能见度要开对灯、降车速、拉大车距。"},
+{t:"j",c:"安全行车",q:"行车中要文明驾驶，做到不开英雄车、冒险车、赌气车和带病车。",a:0,e:"对。文明驾驶是送分题，凡是倡导文明礼让的说法基本都对。"},
+{t:"j",c:"安全行车",q:"女驾驶人穿高跟鞋驾驶车辆，不利于安全行车。",a:0,e:"对。高跟鞋影响踩踏板，开车要穿平底鞋。"},
+{t:"j",c:"安全行车",q:"在狭窄路段会车时，应做到礼让三先：先慢、先让、先停。",a:0,e:"对。“礼让三先”是文明会车的做法。"},
+{t:"j",c:"安全行车",q:"驾驶人在后方无来车的情况下，未开转向灯变更车道也是合理的。",a:1,e:"错。变更车道必须提前开启转向灯，哪怕后方没车也要打灯。"},
+{t:"j",c:"安全行车",q:"车辆上坡行驶时，要提前观察路况和坡道长度，及时减挡使车辆保持充足动力。",a:0,e:"对。上坡提前减挡保动力，是正确操作。"},
+{t:"j",c:"安全行车",q:"行驶在高速公路上遇大雾视线受阻时，应当立即紧急制动停车。",a:1,e:"错。高速上紧急制动停车极易被追尾。应缓慢减速、开双闪，就近驶离或进服务区。"},
+{t:"j",c:"安全行车",q:"驾驶机动车遇前方交叉路口交通阻塞时，应当依次停在路口外等候，不得进入路口。",a:0,e:"对。路口堵了就停在路口外等，不能开进去添堵。"},
+{t:"j",c:"安全行车",q:"驾驶人一边驾车一边接打手持电话是违法行为。",a:0,e:"对。开车打手持电话违法，一次记3分。"},
+{t:"j",c:"安全行车",q:"在道路上超车时，应尽量加大横向距离，必要时可以越实线超车。",a:1,e:"错。实线任何时候都不能越，更不能越实线超车。"},
+{t:"j",c:"安全行车",q:"谨慎驾驶的三原则是集中注意力、仔细观察和提前预防。",a:0,e:"对。这三原则是安全驾驶的核心。"},
+{t:"j",c:"安全行车",q:"遇到路口情况复杂时，应做到“宁停三分，不抢一秒”。",a:0,e:"对。宁等不抢，安全第一。"},
+{t:"j",c:"安全行车",q:"驾驶机动车通过铁路道口时，最高速度不能超过30公里/小时，且不得超车。",a:0,e:"对。道口要“一停二看三通过”，限速30、不超车。"},
+{t:"j",c:"安全行车",q:"行车中当驾驶人意识到车辆爆胎时，应在控制住方向的情况下，轻踏制动踏板缓慢减速。",a:0,e:"对。爆胎要稳住方向、缓慢减速，千万别猛踩刹车。"},
+{t:"j",c:"安全行车",q:"发生交通事故造成人员受伤时，要保护现场并立即报警。",a:0,e:"对。有人受伤先救人、保护现场、立即报警。"},
+{t:"j",c:"高速公路",q:"驾驶机动车在高速公路上车辆发生故障需要停车时，若能将车移至应急车道内，就不需要开启危险报警闪光灯。",a:1,e:"错。只要在高速上停车，无论在哪都要开启危险报警闪光灯，并在车后150米外放警告标志。"},
+{t:"j",c:"高速公路",q:"机动车在高速公路上发生故障或交通事故无法正常行驶时，应当由救援车、清障车拖曳、牵引。",a:0,e:"对。高速故障车只能由专业救援车、清障车拖曳，不能自己用软绳拖。"},
+{t:"j",c:"高速公路",q:"在高速公路上可以试车或者学习驾驶机动车。",a:1,e:"错。高速公路上严禁试车和学车。"},
+{t:"j",c:"高速公路",q:"机动车在高速公路上行驶，车速超过每小时100公里时，应当与同车道前车保持100米以上的距离。",a:0,e:"对。高速车速超100，车距保持100米以上；低于100可适当缩短但不得少于50米。"},
+{t:"j",c:"交通信号",q:"道路划分为机动车道、非机动车道和人行道的，机动车、非机动车、行人实行分道通行。",a:0,e:"对。各行其道是基本通行规则。"},
+{t:"j",c:"交通信号",q:"在专用车道内，只准许规定的车辆通行，其他车辆可以借道超车。",a:1,e:"错。专用车道只准规定车辆通行，其他车辆不得驶入，更不能借道超车。"},
+{t:"j",c:"交通信号",q:"机动车行经交叉路口时，不得超车。",a:0,e:"对。交叉路口、弯道、窄桥、陡坡、隧道、人行横道等地点都不得超车。"},
+{t:"j",c:"交通信号",q:"前车正在左转弯、掉头、超车时，不得超车。",a:0,e:"对。前车左转、掉头、超车这三种情况，后车不得超车。"},
+{t:"j",c:"交通信号",q:"按照交通信号灯指示通行，遇行人横穿道路可以不让行。",a:1,e:"错。哪怕是绿灯，遇行人正在通过也要让行。"},
+{t:"j",c:"交通信号",q:"在没有交通信号指示的交叉路口，转弯的机动车让直行的车辆和行人先行。",a:0,e:"对。转弯让直行，是最核心的让行规则。"},
+{t:"j",c:"交通信号",q:"雾天行车听到对方鸣喇叭时，也应该鸣喇叭回应，以提示对方本车的位置。",a:0,e:"对。雾天能见度低，鸣笛回应能互相提示位置。"},
+{t:"j",c:"记分罚款",q:"驾驶小型汽车在高速公路上行驶超过规定时速50%以上的，一次记12分。",a:0,e:"对。高速严重超速（50%以上）一次记12分。"},
+{t:"j",c:"记分罚款",q:"使用伪造、变造的机动车号牌的，一次记12分。",a:0,e:"对。假牌、套牌类行为一次记满12分。"},
+{t:"j",c:"记分罚款",q:"驾驶机动车不按规定使用灯光的，一次记1分。",a:0,e:"对。不按规定使用灯光记1分（该记的数字：灯光1、电话3、红灯6、酒驾12）。"},
+{t:"j",c:"安全行车",q:"驾驶机动车下陡坡时，可以熄火或者空挡滑行，利用惯性加速。",a:1,e:"错。下坡严禁空挡、熄火滑行，要用发动机制动控制车速。"},
+{t:"j",c:"安全行车",q:"车辆在冰雪路面紧急制动时容易侧滑，应轻踏制动踏板或利用发动机制动减速。",a:0,e:"对。冰雪路面猛刹必侧滑，要轻踩、用发动机制动。"},
+{t:"j",c:"安全行车",q:"驾驶机动车在隧道、陡坡等特殊路段不得超车。",a:0,e:"对。隧道、陡坡、窄桥、弯道、道口都不得超车。"},
+{t:"j",c:"安全行车",q:"机动车载运超限物品行经铁路道口时，应当按照当地铁路部门指定的道口、时间通过。",a:0,e:"对。超限物品过道口要按铁路部门指定时间和道口通过。"},
+{t:"j",c:"安全行车",q:"货车车厢内可以附载作业人员，但不得载客。",a:0,e:"对。货车车厢可附载作业人员（要有安全措施），但禁止载客。"},
+{t:"j",c:"安全行车",q:"机动车载物的长、宽、高都有限制规定，不得超限。",a:0,e:"对。载物长宽高都不得超出规定，长度不得超出车厢、宽度不得超出车身。"},
+{t:"j",c:"安全行车",q:"驾驶机动车行驶过程中，驾驶人可以向车外抛洒物品，只要没人看到就可以。",a:1,e:"错。任何时候都不得向车外抛洒物品，既不文明也危险。"},
+{t:"j",c:"安全行车",q:"行车中遇儿童在路边玩耍时，应提前减速并注意观察，必要时停车让行。",a:0,e:"对。儿童行为难预测，遇儿童要减速、观察、必要时停车。"},
+{t:"j",c:"安全行车",q:"驾驶机动车超车时，前方车辆不减速让路，应停止超车并适当减速，与前方车辆保持安全距离。",a:0,e:"对。前车不让超就放弃超车，安全距离最重要。"},
+{t:"j",c:"安全行车",q:"机动车驾驶人同时被处以暂扣驾驶证的，经满分学习考试合格且罚款已缴纳、暂扣期满后，发还驾驶证。",a:0,e:"对。暂扣期满、学习合格、罚款缴清，三样齐了才发还驾驶证。"}
+];
+</script>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var state = { done:0, correct:0, wrongIds:{} };
+var quiz = null; // {list:[indices], pos, mode:'seq'|'rand'|'exam'|'wrong', answers:{}, locked, timer, left}
+var KEYS = ["A","B","C","D"];
+
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function show(id){
+  ["view-home","view-quiz","view-result","view-notes"].forEach(function(v){ $(v).classList.toggle("hidden", v!==id); });
+  window.scrollTo(0,0);
+}
+function refreshStats(){
+  $("stDone").textContent = state.done;
+  $("stRate").textContent = state.done ? Math.round(state.correct/state.done*100)+"%" : "—";
+  $("stWrong").textContent = Object.keys(state.wrongIds).length;
+}
+$("fontBtn").addEventListener("click", function(){
+  var xl = document.documentElement.getAttribute("data-font")==="xl";
+  document.documentElement.setAttribute("data-font", xl ? "" : "xl");
+  this.textContent = xl ? "字号：大" : "字号：特大";
+});
+
+function startQuiz(list, mode, label){
+  stopTimer();
+  quiz = { list:list, pos:0, mode:mode, label:label, answers:{}, left:45*60 };
+  $("qMode").textContent = label;
+  $("qTimer").classList.toggle("hidden", mode!=="exam");
+  show("view-quiz");
+  if(mode==="exam"){ startTimer(); }
+  renderQ();
+}
+function startTimer(){
+  tickTimer();
+  quiz.timer = setInterval(function(){
+    quiz.left--;
+    tickTimer();
+    if(quiz.left<=0){ stopTimer(); finishExam(true); }
+  },1000);
+}
+function tickTimer(){
+  var m = Math.floor(quiz.left/60), s = quiz.left%60;
+  $("qTimer").textContent = (m<10?"0":"")+m+":"+(s<10?"0":"")+s;
+}
+function stopTimer(){ if(quiz && quiz.timer){ clearInterval(quiz.timer); quiz.timer=null; } }
+
+function renderQ(){
+  var idx = quiz.list[quiz.pos], q = Q[idx];
+  var total = quiz.list.length;
+  $("qProg").textContent = "第 "+(quiz.pos+1)+" / "+total+" 题";
+  $("qBar").style.width = ((quiz.pos)/total*100)+"%";
+  $("qType").textContent = (q.t==="j" ? "判断题" : "单选题") + " · " + q.c;
+  $("qText").textContent = q.q;
+  var opts = $("qOpts"); opts.innerHTML = "";
+  var fb = $("qFb"); fb.className = "feedback hidden"; fb.innerHTML = "";
+  var chosen = quiz.answers[quiz.pos];
+  var isExam = quiz.mode==="exam";
+  var optsArr = q.t==="j" ? ["正确","错误"] : q.o;
+  optsArr.forEach(function(text, i){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "opt";
+    b.innerHTML = '<span class="k">'+(q.t==="j" ? (i===0?"✓":"✕") : KEYS[i])+'</span><span>'+text+'</span>';
+    if(chosen !== undefined){
+      if(isExam){ if(chosen===i) b.classList.add("picked"); }
+      else {
+        if(i===q.a) b.classList.add("right");
+        if(chosen===i && chosen!==q.a) b.classList.add("wrong");
+        b.disabled = true;
+      }
+    }
+    b.addEventListener("click", function(){ pick(i); });
+    opts.appendChild(b);
+  });
+  if(chosen !== undefined && !isExam){ showFb(q, chosen); }
+  $("btnPrev").classList.toggle("hidden", quiz.pos===0);
+  $("btnNext").textContent = quiz.pos===total-1 ? (isExam ? "交卷" : "完成") : "下一题";
+}
+
+function pick(i){
+  var idx = quiz.list[quiz.pos], q = Q[idx];
+  if(quiz.mode!=="exam" && quiz.answers[quiz.pos]!==undefined) return;
+  var firstTime = quiz.answers[quiz.pos]===undefined;
+  quiz.answers[quiz.pos] = i;
+  if(quiz.mode==="exam"){ renderQ(); return; }
+  if(firstTime){
+    state.done++;
+    if(i===q.a){ state.correct++; delete state.wrongIds[idx]; }
+    else { state.wrongIds[idx]=true; }
+    refreshStats();
+  }
+  renderQ();
+}
+function showFb(q, chosen){
+  var fb = $("qFb");
+  var ok = chosen===q.a;
+  fb.className = "feedback " + (ok ? "ok" : "no");
+  fb.innerHTML = '<div class="fh">'+(ok ? "✓ 答对了！" : "✕ 答错了，正确答案是「"+(q.t==="j" ? (q.a===0?"正确":"错误") : KEYS[q.a]+"、"+q.o[q.a])+"」")+'</div><div>'+q.e+'</div>';
+}
+$("btnPrev").addEventListener("click", function(){ if(quiz.pos>0){ quiz.pos--; renderQ(); } });
+$("btnNext").addEventListener("click", function(){
+  if(quiz.pos < quiz.list.length-1){ quiz.pos++; renderQ(); }
+  else { quiz.mode==="exam" ? finishExam(false) : finishPractice(); }
+});
+$("btnQuit").addEventListener("click", function(){ stopTimer(); quiz=null; show("view-home"); refreshStats(); });
+
+function finishPractice(){
+  var total = quiz.list.length, right = 0, answered = 0;
+  quiz.list.forEach(function(idx, p){ if(quiz.answers[p]!==undefined){ answered++; if(quiz.answers[p]===Q[idx].a) right++; } });
+  stopTimer();
+  $("resultCard").classList.remove("fail");
+  $("rScore").textContent = answered ? Math.round(right/answered*100)+"%" : "—";
+  $("rVerdict").textContent = "本轮练习完成";
+  $("rDetail").textContent = "共 "+total+" 题，答了 "+answered+" 题，答对 "+right+" 题。错题已收进错题本，记得回头再练。";
+  $("btnRetry").textContent = "再练一轮";
+  show("view-result");
+}
+function finishExam(auto){
+  var total = quiz.list.length, right = 0;
+  quiz.list.forEach(function(idx, p){
+    var ok = quiz.answers[p]===Q[idx].a;
+    if(ok) right++;
+    else state.wrongIds[idx]=true;
+    if(quiz.answers[p]!==undefined){ state.done++; if(ok) state.correct++; }
+  });
+  stopTimer(); refreshStats();
+  var pass = right>=90;
+  $("resultCard").classList.toggle("fail", !pass);
+  $("rScore").textContent = right+" 分";
+  $("rVerdict").textContent = pass ? "🎉 合格了！这个状态上考场没问题" : "还差一点，90 分合格";
+  $("rDetail").textContent = (auto ? "时间到，已自动交卷。" : "")+"共 100 题，答对 "+right+" 题，答错 "+(total-right)+" 题。错题已收进错题本，重点练错题再模考一次。";
+  $("btnRetry").textContent = "再考一次";
+  show("view-result");
+}
+
+$("btnSeq").addEventListener("click", function(){
+  var list = Q.map(function(_,i){ return i; });
+  startQuiz(list, "seq", "顺序练习 · 共"+list.length+"题");
+});
+$("btnRand").addEventListener("click", function(){
+  var list = shuffle(Q.map(function(_,i){ return i; }));
+  startQuiz(list, "rand", "随机练习 · 共"+list.length+"题");
+});
+$("btnExam").addEventListener("click", function(){
+  var list = shuffle(Q.map(function(_,i){ return i; })).slice(0,100);
+  startQuiz(list, "exam", "模拟考试");
+});
+$("btnWrong").addEventListener("click", function(){
+  var ids = Object.keys(state.wrongIds).map(Number);
+  if(!ids.length){ $("rScore").textContent = "✓"; $("resultCard").classList.remove("fail");
+    $("rVerdict").textContent = "错题本是空的"; $("rDetail").textContent = "还没有做错的题。先去顺序练习里练一轮，做错的题会自动收进来。";
+    $("btnRetry").textContent = "去顺序练习"; show("view-result"); return; }
+  startQuiz(shuffle(ids.slice()), "wrong", "错题本 · 共"+ids.length+"题");
+});
+$("btnNotes").addEventListener("click", function(){ show("view-notes"); });
+$("btnBackNotes").addEventListener("click", function(){ show("view-home"); });
+$("btnHome2").addEventListener("click", function(){ quiz=null; show("view-home"); });
+$("btnRetry").addEventListener("click", function(){
+  if($("rVerdict").textContent==="错题本是空的"){ $("btnSeq").click(); return; }
+  if(quiz && quiz.mode==="exam"){ $("btnExam").click(); }
+  else if(quiz && quiz.mode==="wrong"){ $("btnWrong").click(); }
+  else if(quiz && quiz.mode==="rand"){ $("btnRand").click(); }
+  else { $("btnSeq").click(); }
+});
+refreshStats();
+</script>
+</body>
+</html>
