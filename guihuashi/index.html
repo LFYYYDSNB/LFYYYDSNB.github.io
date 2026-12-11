@@ -736,8 +736,8 @@
       { id:"library", name:"图书馆",         short:"图书馆",   cat:"学习", x:85.06, y:58.42, open:"07:00", close:"22:00", stay:120, note:"坐标与名称来自 3D 数据 · OSM 编号 382449323；开放时间为演示值，待确认" },
       { id:"mingde",  name:"明德楼",         short:"明德楼",   cat:"教学", x:75.56, y:58.48, open:"07:00", close:"22:30", stay:100, note:"坐标与名称来自 3D 数据 · OSM 编号 382382356；开放时间为演示值，待确认" },
       { id:"college", name:"自动化学院楼",   short:"自动化学院楼", cat:"教学", x:87.44, y:41.18, open:"07:00", close:"22:30", stay:100, note:"演示默认的学院楼，专业课去的楼 · 坐标与名称来自 3D 数据 · OSM 编号 683558774；开放时间为演示值，待确认" },
-      { id:"canteen2",name:"北苑餐厅",       short:"北苑餐厅", cat:"吃饭", x:68.05, y:16.31, open:"06:30", close:"21:00", stay:40, note:"原演示名「第二食堂」即此餐厅 · 坐标与名称来自 3D 数据 · OSM 编号 409017814；营业时间为演示值，待确认" },
-      { id:"canteen1",name:"南苑餐厅",       short:"南苑餐厅", cat:"吃饭", x:34.74, y:68.67, open:"06:30", close:"20:30", stay:35, note:"原演示名「第一食堂」即此餐厅，午饭默认排这里 · 坐标与名称来自 3D 数据 · OSM 编号 409018546；营业时间为演示值，待确认" },
+      { id:"canteen2",name:"北苑餐厅",       short:"北苑餐厅", cat:"吃饭", x:68.05, y:16.31, open:"06:30", close:"21:00", stay:40, note:"原演示名「第二食堂」即此餐厅；句子里点名北苑餐厅时午饭改排这里 · 坐标与名称来自 3D 数据 · OSM 编号 409017814；营业时间为演示值，待确认" },
+      { id:"canteen1",name:"南苑餐厅",       short:"南苑餐厅", cat:"吃饭", x:34.74, y:68.67, open:"06:30", close:"20:30", stay:35, note:"原演示名「第一食堂」即此餐厅；午饭默认排这里，句子里写了北苑餐厅就改排北苑餐厅 · 坐标与名称来自 3D 数据 · OSM 编号 409018546；营业时间为演示值，待确认" },
       { id:"field",   name:"体育场",         short:"体育场",   cat:"运动", x:51.15, y:78.99, open:"05:00", close:"23:00", stay:45, note:"原演示名「操场」即此场地，跑步用 · 坐标与名称来自 3D 数据 · OSM 编号 382449317；开放时间为演示值，待确认" },
       { id:"express", name:"北苑快递服务站", short:"快递站",   cat:"生活", x:77.84, y:19.97, open:"09:00", close:"20:00", stay:10, note:"原演示名「快递站（菜鸟驿站）」· 坐标与名称来自 3D 数据 · OSM 编号 683562402；营业时间为演示值，待确认" },
       { id:"gym",     name:"综合体育与实验中心（东北区）", short:"体育中心", cat:"运动", x:91.86, y:27.77, open:"08:00", close:"21:30", stay:60, note:"原演示名「体育馆」即此场馆，打球、健身 · 坐标与名称来自 3D 数据 · OSM 编号 683558775；开放时间为演示值，待确认" },
@@ -851,6 +851,63 @@
     var WIN_RANK = { morning:0, noon:1, afternoon:2, evening:3, any:1 };
     var WIN_LABEL = { morning:"上午", noon:"中午", afternoon:"下午", evening:"晚上", any:"时间不限" };
     var WIN_START = { morning:540, noon:720, afternoon:840, evening:1050 };
+    /* 时间窗开始时间：早上那档的底线跟着出门时间走——句子里写了早上八点出门，
+       上午的任务就能从 8:00 开始排，不再被 9:00 的默认值卡住 */
+    function winStart(win, opts){
+      var s = WIN_START[win];
+      if (s == null) return s;
+      if (win === "morning" && opts && opts.startMin != null && opts.startMin < s) return opts.startMin;
+      return s;
+    }
+    /* 句子里写明的几点出门：中文数字（八点 / 八点半 / 十一点）与阿拉伯数字（8:30 / 8点半）都认，
+       写了就按句子算，不再死守下拉框默认的 9:00；没写才用下拉框。返回 { min, label }，没写返回 null */
+    var CN_HOUR = { "一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9 };
+    function cnHour(s){
+      if (s === "二十") return 20;
+      if (s.charAt(0) === "十") return 10 + (CN_HOUR[s.charAt(1)] || 0);
+      return CN_HOUR[s] || null;
+    }
+    function parseExplicitStart(text){
+      var cands = [], m;
+      var reCN = /(^|[^十\d一二三四五六七八九])(二十|十二|十一|十[一二三]?|十|[一二三四五六七八九])点(半)?/g;
+      while ((m = reCN.exec(text)) !== null){
+        var h = cnHour(m[2]); if (h == null) continue;
+        /* 「买一点东西」里的「一点」是数量词不是时间：「一点」只有带了时间词、
+           或后面跟半/钟/去/到/标点时才算一点钟 */
+        if (h === 1){
+          var ctxBefore = text.slice(Math.max(0, m.index - 6), m.index);
+          var ctxAfter = text.charAt(reCN.lastIndex);
+          if (!/(早上|上午|中午|下午|晚上|今晚|夜里|凌晨)/.test(ctxBefore) && !/[半钟去到就，。；;！!？?、\s]/.test(ctxAfter) && ctxAfter !== "") continue;
+        }
+        cands.push({ idx:m.index + m[1].length, hour:h, half:!!m[3], raw:m[0].slice(m[1].length) });
+      }
+      var reNum = /(\d{1,2})点(半)?/g;
+      while ((m = reNum.exec(text)) !== null){
+        if (+m[1] === 1){
+          var ctxBefore2 = text.slice(Math.max(0, m.index - 6), m.index);
+          var ctxAfter2 = text.charAt(reNum.lastIndex);
+          if (!/(早上|上午|中午|下午|晚上|今晚|夜里|凌晨)/.test(ctxBefore2) && !/[半钟去到就，。；;！!？?、\s]/.test(ctxAfter2) && ctxAfter2 !== "") continue;
+        }
+        cands.push({ idx:m.index, hour:+m[1], half:!!m[2], raw:m[0] });
+      }
+      var reClock = /(\d{1,2})[:：](\d{1,2})/g;
+      while ((m = reClock.exec(text)) !== null){
+        cands.push({ idx:m.index, hour:+m[1], half:false, min:+m[2], raw:m[0] });
+      }
+      if (!cands.length) return null;
+      cands.sort(function(a,b){ return a.idx - b.idx; });
+      var c = cands[0];
+      var before = text.slice(Math.max(0, c.idx - 6), c.idx);
+      var modWord = before.match(/(早上|上午|凌晨|中午|下午|晚上|今晚|夜里|傍晚)/);
+      var pmWord = before.match(/(下午|晚上|今晚|夜里|傍晚)/);
+      var noonWord = before.match(/中午/);
+      var hour = c.hour;
+      if (pmWord && hour >= 1 && hour < 12) hour += 12;
+      else if (noonWord && hour >= 1 && hour <= 6) hour += 12;
+      if (hour > 23) return null;
+      var min = hour * 60 + (c.min != null ? c.min : (c.half ? 30 : 0));
+      return { min:min, label:((modWord || [])[0] || "") + c.raw };
+    }
 
     /* ---------------- 工具函数 ---------------- */
     function $(id){ return document.getElementById(id); }
@@ -1007,6 +1064,8 @@
             task.key = "dinner"; task.label = "和同学吃晚饭 / 聚餐"; task.point = "canteen2"; task.dur = 60; task.prio = 3;
           }
           if (tpl.key === "lunchmeet" && win === "noon") task.label = "和同学吃午饭";
+          /* 句子里点名了北苑餐厅，午饭就去北苑餐厅；没点名默认去南苑餐厅 */
+          if (tpl.key === "lunchmeet" && /北苑餐厅|第二食堂/.test(text)) task.point = "canteen2";
           tasks.push(task);
         });
 
@@ -1055,7 +1114,8 @@
         var tv = travelBetween(cur, t.point, opts.pref, opts.weather);
         if (tv.unreachable) return { travel:Infinity, wait:wait, violations:99, score:Infinity };
         travel += tv.min; clock += tv.min; cur = t.point;
-        if (t.win !== "any" && WIN_START[t.win] && clock < WIN_START[t.win]){ wait += WIN_START[t.win] - clock; clock = WIN_START[t.win]; }
+        var ws = winStart(t.win, opts);
+        if (t.win !== "any" && ws != null && clock < ws){ wait += ws - clock; clock = ws; }
         var open = toMin(pt.open), close = toMin(pt.close);
         if (clock < open){ wait += open - clock; clock = open; }
         if (clock + t.dur > close) violations++;
@@ -1153,6 +1213,10 @@
       });
       var items = [], whys = [], warnings = [];
       var cur = startId, totalWalk = 0, totalBike = 0, totalTravel = 0, hadLunch = false;
+      /* 午饭去哪家：句子里点名北苑餐厅就去北苑餐厅，否则默认南苑餐厅 */
+      var lunchPoint = opts.lunchPoint || "canteen1";
+      var lunchPt = pointById(lunchPoint);
+      var lunchName = lunchPt ? lunchPt.name : "南苑餐厅";
       var visited = [startId];
       var legs = [], routeSeq = [startId];
 
@@ -1181,29 +1245,30 @@
         var task = sorted[i], pt = pointById(task.point);
         if (!pt) continue;
         /* 等到该时间窗开始 */
-        if (task.win !== "any" && WIN_START[task.win] && clock < WIN_START[task.win] - 20){
+        var ws = winStart(task.win, opts);
+        if (task.win !== "any" && ws != null && clock < ws - 20){
           /* 午饭自动补位：上午的事办完、下一件是下午/晚上的事，中午先吃饭 */
           if (!hadLunch && clock >= 660 && clock < 780 && (task.win === "afternoon" || task.win === "evening")){
-            travelItem("canteen1");
-            items.push({ type:"task", at:clock, dur:35, label:"吃午饭（自动补位）", point:"canteen1", auto:true });
+            travelItem(lunchPoint);
+            items.push({ type:"task", at:clock, dur:35, label:"吃午饭（自动补位）", point:lunchPoint, auto:true });
             clock += 35; hadLunch = true;
-            whys.push("中午自动补了一顿午饭排在第一食堂：上午的事办完正好到饭点，不用下午饿着肚子再折返。");
+            whys.push("中午自动补了一顿午饭排在" + lunchName + "：上午的事办完正好到饭点，不用下午饿着肚子再折返。");
           }
           /* 空档很长（≥90 分钟）时先回出发点休息，时间线上的出发地才对得上 */
-          if (WIN_START[task.win] - clock >= 90 && cur !== startId){
+          if (ws - clock >= 90 && cur !== startId){
             travelItem(startId);
             whys.push("中间空出一大段时间，路线先送你回" + ((pointById(startId) || {}).name || "宿舍") + "休息，到点再出门，不用在外面干等。");
           }
           /* 空档跨过饭点：先休息到 11:40，出去吃个午饭再回来继续等 */
-          if (!hadLunch && clock < 700 && WIN_START[task.win] >= 840){
+          if (!hadLunch && clock < 700 && ws >= 840){
             freeItem(700, cur === startId ? "在宿舍休息 / 自由安排" : "自由安排");
-            travelItem("canteen1");
-            items.push({ type:"task", at:clock, dur:35, label:"吃午饭（自动补位）", point:"canteen1", auto:true });
+            travelItem(lunchPoint);
+            items.push({ type:"task", at:clock, dur:35, label:"吃午饭（自动补位）", point:lunchPoint, auto:true });
             clock += 35; hadLunch = true;
-            whys.push("空档正好跨过饭点，中午自动补了一顿午饭排在第一食堂，吃完再回来休息，不用饿着肚子等下午的事。");
-            if (WIN_START[task.win] - clock >= 60 && cur !== startId) travelItem(startId);
+            whys.push("空档正好跨过饭点，中午自动补了一顿午饭排在" + lunchName + "，吃完再回来休息，不用饿着肚子等下午的事。");
+            if (ws - clock >= 60 && cur !== startId) travelItem(startId);
           }
-          freeItem(WIN_START[task.win], cur === startId ? "在宿舍休息 / 自由安排" : "自由安排");
+          freeItem(ws, cur === startId ? "在宿舍休息 / 自由安排" : "自由安排");
         }
         if (task.key === "lunchmeet") hadLunch = true;
         if (task.key === "run" && opts.weather === "rainy"){
@@ -1292,6 +1357,11 @@
       });
 
       $("parseLine").innerHTML = "从这句话里拆出了 <b>" + tasks.length + " 件事</b>：";
+      /* 句子里写了几点出门、点名了哪家餐厅，就按句子算：写了「早上八点」就 8:00 出发，
+         写了「北苑餐厅」午饭就排北苑餐厅；没写才用下拉框和默认的南苑餐厅 */
+      var explicit = parseExplicitStart(text);
+      var lunchPoint = /北苑餐厅|第二食堂/.test(text) ? "canteen2" : "canteen1";
+      if (explicit) $("parseLine").innerHTML += " 句子里写了 <b>" + esc(explicit.label) + "</b>，出门时间按 <b>" + toHM(explicit.min) + "</b> 算。";
       $("taskTags").innerHTML = tasks.map(function(t){
         return '<span class="task-tag">' + esc(t.label) + '<span class="win">' + WIN_LABEL[t.win] + '</span></span>';
       }).join("");
@@ -1313,10 +1383,15 @@
       }
       var opts = {
         startId: startVal,
-        startMin: +$("wake").value,
+        startMin: explicit ? explicit.min : +$("wake").value,
         pref: $("pref").value,
-        weather: $("weather").value
+        weather: $("weather").value,
+        lunchPoint: lunchPoint
       };
+      if (explicit){
+        var wakeSel = $("wake");
+        if (wakeSel.querySelector('option[value="' + explicit.min + '"]')) wakeSel.value = String(explicit.min);
+      }
       var opt = optimizeOrder(tasks, opts);
       var plan = planDay(tasks, opts, opt.best ? opt.best.order : null);
       plan.opt = opt;
